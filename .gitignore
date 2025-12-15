@@ -1,2 +1,6 @@
-#dependency folders or files
+.DS_Store
 /node_modules/
+
+# React Router
+/.react-router/
+/build/
