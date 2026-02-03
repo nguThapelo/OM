@@ -1,0 +1,22 @@
+# 🎨 UI FRAMEWORK
+customtkinter==5.2.2
+
+# 🔐 SECURITY
+cryptography==42.0.5
+
+# 📊 DATA & AI
+pandas==2.2.2
+scikit-learn==1.5.1
+
+# 📋 PDF REPORTS
+reportlab==4.2.2
+
+# 🖼️ IMAGES
+Pillow==10.4.0
+
+# 🧪 TESTING (100% coverage)
+pytest==8.3.2
+pytest-cov==5.0.0
+
+# 🔨 BUILDER
+pyinstaller==6.10.0
