@@ -1,4 +1,4 @@
-Stokvel Resilience Hub
+Local Finance Hub
 
 ```bash
 # 1. Install dependencies

@@ -14,16 +14,18 @@ class CreditFactors:
     spaza_monthly_avg: float = 0.0    # Rands
     mashonisa_debt_ratio: float = 0.0 # 0-1
     shedding_stage: int = 1           # 1-8
+    payment_history: float = 95.0     # 0-100% on-time payment rate
 
 class CreditScorer:
     """RULE-BASED ML - NO INTERNET REQUIRED"""
     
     # 📊 PRODUCTION WEIGHTS - CALIBRATED FOR SA
     WEIGHTS = {
-        'stokvel': 0.40,    # Consistent payments = highest weight
-        'spaza': 0.30,      # Stable cashflow
-        'mashonisa': -0.20, # Debt risk
-        'shedding': -0.10   # Eskom impact
+        'stokvel': 0.30,       # Consistent payments
+        'spaza': 0.25,         # Stable cashflow
+        'payment_history': 0.25, # Critical for FNB
+        'mashonisa': -0.10,    # Debt risk
+        'shedding': -0.05      # Eskom impact
     }
     
     def calculate_score(self, factors: CreditFactors) -> Dict[str, float]:
@@ -46,8 +48,9 @@ class CreditScorer:
     def _calculate_components(self, factors: CreditFactors) -> Dict[str, float]:
         """WEIGHTED COMPONENT SCORES"""
         return {
-            'stokvel': factors.stokvel_reliability * self.WEIGHTS['stokvel'],
+            'stokvel': factors.stokvel_reliability * self.WEIGHTS['stokvel'] / 100,
             'spaza': min(factors.spaza_monthly_avg / 50000, 1.0) * self.WEIGHTS['spaza'],
+            'payment_history': factors.payment_history * self.WEIGHTS['payment_history'] / 100,
             'mashonisa': (1 - factors.mashonisa_debt_ratio) * self.WEIGHTS['mashonisa'],
             'shedding': (1 - factors.shedding_stage / 8) * self.WEIGHTS['shedding']
         }

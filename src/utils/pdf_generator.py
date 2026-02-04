@@ -24,7 +24,7 @@ class PDFReportGenerator:
         styles = getSampleStyleSheet()
         
         # TITLE
-        title = Paragraph("🏛️ STOKVEL RESILIENCE HUB - CREDIT REPORT", styles['Title'])
+        title = Paragraph("CREDIT REPORT", styles['Title'])
         story.append(title)
         story.append(Spacer(1, 20))
         

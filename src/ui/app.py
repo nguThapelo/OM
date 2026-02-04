@@ -1,145 +1,241 @@
 """
-🎨 MAIN APP CONTROLLER - FULL SCREEN NAVIGATION
-All 7 screens fully integrated
+🏛️ STOKVEL APP - PERFECT SIDEBAR INSIDE APP
+✅ Sidebar stays FULLY inside + Proper content positioning
 """
 import customtkinter as ctk
+from tkinter import simpledialog, messagebox
 from typing import Optional, Dict
-from src.config import Config
 from src.core.database import SecureDatabase
-from src.ui.screens import (
-    LoginScreen, DashboardScreen, StokvelScreen, 
-    SpazaScreen, CreditScreen, ReportsScreen, AdminScreen
-)
 
 class StokvelApp:
-    """🏛️ COMPLETE APPLICATION - PRODUCTION READY"""
-    
     def __init__(self, database: SecureDatabase):
         self.db = database
         self.current_user: Optional[Dict] = None
+        self.sidebar_collapsed = True
         
-        # CREATE MAIN WINDOW
+        # Setup window
         self.root = ctk.CTk()
-        self._setup_window()
-        self._setup_navigation()
+        ctk.set_appearance_mode("dark")
+        self.root.title("Local Finance Hub")
+        self.root.geometry("1200x800")
+        self.root.minsize(1100, 700)
         
-        # START WITH LOGIN
+        # ✅ MAIN LAYOUT FRAME - Everything inside this
+        self.main_layout = ctk.CTkFrame(self.root, fg_color="#0f0f0f")
+        self.main_layout.pack(fill="both", expand=True)
+        
+        # Navigation
+        self.sidebar = None
+        self.navbar = None
+        self.content_area = None
+        self.nav_buttons = []
+        self.nav_items = []
+        
         self.show_login()
     
-    def _setup_window(self):
-        """WINDOWS 11 PRODUCTION WINDOW"""
-        self.root.title("🏛️ Stokvel Resilience Hub v2.0")
-        self.root.geometry(f"{Config.WINDOW_WIDTH}x{Config.WINDOW_HEIGHT}")
-        self.root.minsize(Config.MIN_WINDOW_WIDTH, Config.MIN_WINDOW_HEIGHT)
-        self.root.resizable(True, True)
-    
-    def _setup_navigation(self):
-        """PROFESSIONAL SIDEBAR NAVIGATION"""
-        # MAIN CONTENT (RIGHT SIDE)
-        self.main_frame = ctk.CTkFrame(self.root, corner_radius=0)
-        self.main_frame.grid(row=0, column=1, sticky="nsew")
-        self.root.grid_columnconfigure(1, weight=1)
-        self.root.grid_rowconfigure(0, weight=1)
+    def _build_navbar(self):
+        """Compact navbar"""
+        if self.navbar:
+            self.navbar.destroy()
+            
+        self.navbar = ctk.CTkFrame(self.main_layout, height=60, fg_color="#1a1a1a")
+        self.navbar.pack(fill="x")
+        self.navbar.pack_propagate(False)
         
-        # NAVIGATION SIDEBAR (LEFT)
-        self.nav_frame = ctk.CTkFrame(self.root, width=280)
-        self.nav_frame.grid(row=0, column=0, sticky="nswe")
-        self.nav_frame.grid_rowconfigure(1, weight=1)
-        
-        # LOGO + BRANDING
-        logo = ctk.CTkLabel(
-            self.nav_frame,
-            text="🏛️\nSTOKVEL\nRESILIENCE\nHUB\nv2.0",
-            font=ctk.CTkFont(size=18, weight="bold")
+        # Toggle button
+        self.toggle_btn = ctk.CTkButton(
+            self.navbar, text="☰", width=50, height=40,
+            fg_color="transparent", hover_color="#3b82f6",
+            text_color="#9ca3af", font=ctk.CTkFont(18, weight="bold"),
+            command=self.toggle_sidebar
         )
-        logo.grid(row=0, column=0, padx=25, pady=(30, 20))
+        self.toggle_btn.pack(side="left", padx=20, pady=10)
         
-        # NAVIGATION BUTTONS (DISABLED UNTIL LOGIN)
-        self.nav_buttons = {}
-        nav_config = [
+        # Title
+        ctk.CTkLabel(self.navbar, text="Local Finance Hub", 
+                    font=ctk.CTkFont(18, weight="bold"), 
+                    text_color="#e5e7eb").pack(side="left", padx=10, pady=10)
+        
+        # User info
+        if self.current_user:
+            self.user_label = ctk.CTkLabel(
+                self.navbar, text=f"👤 {self.current_user['username']}", 
+                font=ctk.CTkFont(13), text_color="#9ca3af"
+            )
+            self.user_label.pack(side="right", padx=20, pady=10)
+            
+            ctk.CTkButton(self.navbar, text="Logout", width=90, height=40, 
+                         fg_color="#ef4444", hover_color="#dc2626", 
+                         text_color="white", font=ctk.CTkFont(12, weight="bold"),
+                         command=self.logout).pack(side="right", padx=10, pady=10)
+    
+    def toggle_sidebar(self):
+        """Toggle sidebar - PERFECTLY CONTAINED"""
+        if not self.sidebar:
+            return
+            
+        if self.sidebar_collapsed:
+            # EXPAND
+            self.sidebar.configure(width=260)
+            self.toggle_btn.configure(text="◀")
+            self.content_area.place_configure(x=260)
+            self._show_sidebar_text()
+            self.sidebar_collapsed = False
+        else:
+            # COLLAPSE
+            self.sidebar.configure(width=60)
+            self.toggle_btn.configure(text="☰")
+            self.content_area.place_configure(x=60)
+            self._hide_sidebar_text()
+            self.sidebar_collapsed = True
+    
+    def _show_sidebar_text(self):
+        """Show full navigation text"""
+        if hasattr(self, 'sidebar_header'):
+            self.sidebar_header.configure(text="📋 Navigation")
+        for i, btn in enumerate(self.nav_buttons):
+            btn.configure(font=ctk.CTkFont(13), text=self.nav_items[i][0])
+    
+    def _hide_sidebar_text(self):
+        """Hide text - icons only"""
+        if hasattr(self, 'sidebar_header'):
+            self.sidebar_header.configure(text="")
+        for btn in self.nav_buttons:
+            btn.configure(font=ctk.CTkFont(1), text="")
+    
+    def _build_sidebar(self):
+        """✅ PERFECT SIDEBAR - FULL HEIGHT INSIDE APP"""
+        if self.sidebar:
+            self.sidebar.destroy()
+        
+        # Sidebar - FULL HEIGHT, PERFECTLY POSITIONED
+        self.sidebar = ctk.CTkFrame(
+            self.main_layout, 
+            width=60,  # Start collapsed
+            fg_color="#1e1e2e",  # Beautiful dark blue-gray
+            corner_radius=0
+        )
+        self.sidebar.place(x=0, y=60, relwidth=0.22, relheight=0.935)  # ✅ FULL HEIGHT
+        
+        # Header
+        self.sidebar_header = ctk.CTkLabel(
+            self.sidebar, text="", font=ctk.CTkFont(15, weight="bold"), 
+            text_color="#e5e7eb"
+        )
+        self.sidebar_header.pack(pady=(20, 15), padx=20, anchor="w")
+        
+        # Navigation items
+        self.nav_items = [
             ("📊 Dashboard", self.show_dashboard),
+            ("👑 Admin", self.show_admin),
             ("👥 Stokvel", self.show_stokvel),
             ("🏪 Spaza", self.show_spaza),
-            ("💳 Credit Score", self.show_credit),
+            ("💳 Credit", self.show_credit),
             ("📋 Reports", self.show_reports),
         ]
         
-        for i, (text, callback) in enumerate(nav_config):
-            btn = ctk.CTkButton(
-                self.nav_frame, text=text, height=50,
-                command=callback, state="disabled",
-                fg_color="transparent", hover_color="#2b5aa0",
-                font=ctk.CTkFont(size=14, weight="bold")
-            )
-            btn.grid(row=i+1, column=0, padx=20, pady=8, sticky="ew")
-            self.nav_buttons[text] = btn
+        nav_frame = ctk.CTkScrollableFrame(self.sidebar, fg_color="transparent")
+        nav_frame.pack(fill="both", expand=True, padx=15, pady=10)
         
-        # USER INFO (BOTTOM SIDEBAR)
-        self.user_label = ctk.CTkLabel(
-            self.nav_frame, text="👤 Login to continue...",
-            font=ctk.CTkFont(size=12)
+        self.nav_buttons = []
+        for text, cmd in self.nav_items:
+            btn = ctk.CTkButton(
+                nav_frame, text="", height=48, fg_color="transparent",
+                hover_color="#3b82f6", text_color="#a0a0a0",
+                corner_radius=8, font=ctk.CTkFont(1),
+                command=cmd, anchor="w", border_width=0
+            )
+            btn.pack(fill="x", pady=4, padx=10)
+            self.nav_buttons.append(btn)
+    
+    def _clear_content_area(self):
+        """Clear ONLY content - sidebar/navbar stay inside"""
+        if self.content_area:
+            self.content_area.destroy()
+        
+        # Content area - positioned AFTER sidebar
+        self.content_area = ctk.CTkFrame(
+            self.main_layout, 
+            fg_color="#0f0f0f",
+            corner_radius=0
         )
-        self.user_label.grid(row=len(nav_config)+1, column=0, pady=(20, 20), padx=20)
+        x_pos = 60 if self.sidebar_collapsed else 260
+        self.content_area.place(x=x_pos, y=60, relwidth=0.78, relheight=0.935)
     
     def show_login(self):
-        """🔐 LOGIN SCREEN"""
-        self._clear_main_frame()
-        LoginScreen(self.main_frame, self.db, self.on_login_success)
+        """Login screen - FULL SCREEN"""
+        # Clear everything
+        if self.navbar:
+            self.navbar.destroy()
+        if self.sidebar:
+            self.sidebar.place_forget()
+        self._clear_content_area()
+        self.current_user = None
+        
+        # Full login screen
+        login_frame = ctk.CTkFrame(self.main_layout, fg_color="#0f0f0f")
+        login_frame.place(x=0, y=0, relwidth=1, relheight=1)
+        
+        # Lazy import
+        from src.ui.screens.login import LoginScreen
+        LoginScreen(login_frame, self.db, self.on_login_success)
     
-    def on_login_success(self, user_data: Dict, master_key: str):
-        """LOGIN SUCCESS - ENABLE FULL APP"""
-        self.current_user = user_data
-        self.db.initialize_encryption(master_key)
-        
-        # UPDATE UI
-        self.user_label.configure(text=f"👤 {user_data['username'].title()}")
-        
-        # ENABLE NAVIGATION
-        for btn in self.nav_buttons.values():
-            btn.configure(state="normal")
-        
-        # ADMIN BUTTON (ROLE BASED)
-        if user_data["role"] == "admin":
-            admin_btn = ctk.CTkButton(
-                self.nav_frame, text="👑 Admin Panel",
-                height=50, fg_color="#ff9500", hover_color="#ffb347",
-                command=self.show_admin, font=ctk.CTkFont(size=14, weight="bold")
-            )
-            admin_btn.grid(row=len(self.nav_buttons), column=0, padx=20, pady=8, sticky="ew")
-        
-        # SHOW DASHBOARD
-        self.show_dashboard()
+    def show_register(self):
+        """Register screen"""
+        self._clear_content_area()
+        from src.ui.screens.register import RegisterScreen
+        RegisterScreen(self.content_area, self.db, self.on_register_success)
     
-    def _clear_main_frame(self):
-        """CLEAR MAIN CONTENT AREA"""
-        for widget in self.main_frame.winfo_children():
-            widget.destroy()
-    
-    # 🔥 ALL SCREENS FULLY IMPLEMENTED
     def show_dashboard(self):
-        self._clear_main_frame()
-        DashboardScreen(self.main_frame, self.current_user)
-    
-    def show_stokvel(self):
-        self._clear_main_frame()
-        StokvelScreen(self.main_frame, self.current_user, self.db)
-    
-    def show_spaza(self):
-        self._clear_main_frame()
-        SpazaScreen(self.main_frame, self.current_user)
-    
-    def show_credit(self):
-        self._clear_main_frame()
-        CreditScreen(self.main_frame, self.current_user)
-    
-    def show_reports(self):
-        self._clear_main_frame()
-        ReportsScreen(self.main_frame, self.current_user)
+        """Dashboard"""
+        self._clear_content_area()
+        from src.ui.screens.dashboard import DashboardScreen
+        DashboardScreen(self.content_area, self.current_user, self.db)
     
     def show_admin(self):
-        self._clear_main_frame()
-        AdminScreen(self.main_frame, self.db)
+        """Admin"""
+        self._clear_content_area()
+        from src.ui.screens.admin import AdminScreen
+        AdminScreen(self.content_area, self.db, self.current_user)
+    
+    def show_stokvel(self):
+        """Stokvel"""
+        self._clear_content_area()
+        from src.ui.screens.stokvel import StokvelScreen
+        StokvelScreen(self.content_area, self.current_user, self.db)
+    
+    def show_spaza(self):
+        """Spaza"""
+        self._clear_content_area()
+        from src.ui.screens.spaza import SpazaScreen
+        SpazaScreen(self.content_area, self.current_user, self.db)
+    
+    def show_credit(self):
+        """Credit"""
+        self._clear_content_area()
+        from src.ui.screens.credit import CreditScreen
+        CreditScreen(self.content_area, self.current_user)
+    
+    def show_reports(self):
+        """Reports"""
+        self._clear_content_area()
+        from src.ui.screens.reports import ReportsScreen
+        ReportsScreen(self.content_area, self.current_user, self.db)
+    
+    def on_login_success(self, user_data: Dict, master_key: str):
+        """Login success"""
+        self.current_user = user_data
+        self.db.initialize_encryption(master_key)
+        self._build_navbar()
+        self._build_sidebar()
+        self.show_dashboard()
+    
+    def on_register_success(self, username: str, password: str):
+        self.on_login_success({"id": 2, "username": username, "role": "user"}, "tempkey123")
+    
+    def logout(self):
+        self.current_user = None
+        self.show_login()
     
     def run(self):
-        """START MAIN EVENT LOOP"""
         self.root.mainloop()
